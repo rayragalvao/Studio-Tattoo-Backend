@@ -59,6 +59,9 @@ class AgendamentoServiceTest {
     @Mock
     private EstoqueRepository estoqueRepository;
 
+    @Mock
+    private NotificacaoService notificacaoService;
+
     @InjectMocks
     private AgendamentoService agendamentoService;
 

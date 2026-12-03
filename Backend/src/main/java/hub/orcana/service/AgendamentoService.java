@@ -28,6 +28,7 @@ public class AgendamentoService implements AgendamentoSubject {
     private final RelatorioRepository relatorioRepository;
     private final EquipamentoUsoRepository equipamentoUsoRepository;
     private final EstoqueRepository estoqueRepository;
+    private final NotificacaoService notificacaoService;
 
 
     public AgendamentoService(
@@ -38,7 +39,8 @@ public class AgendamentoService implements AgendamentoSubject {
             EmailService emailService,
             RelatorioRepository relatorioRepository,
             EquipamentoUsoRepository equipamentoUsoRepository,
-            EstoqueRepository estoqueRepository) {
+            EstoqueRepository estoqueRepository,
+            NotificacaoService notificacaoService) {
         this.repository = repository;
         this.usuarioRepository = usuarioRepository;
         this.orcamentoRepository = orcamentoRepository;
@@ -46,6 +48,7 @@ public class AgendamentoService implements AgendamentoSubject {
         this.relatorioRepository = relatorioRepository;
         this.equipamentoUsoRepository = equipamentoUsoRepository;
         this.estoqueRepository = estoqueRepository;
+        this.notificacaoService = notificacaoService;
         this.attach(emailService);
     }
 
@@ -92,6 +95,7 @@ public class AgendamentoService implements AgendamentoSubject {
                 .toList();
     }
 
+    @Transactional
     public DetalhesAgendamentoOutput postAgendamento(CadastroAgendamentoInput agendamento) {
         Usuario usuario = usuarioRepository.findByEmail(agendamento.emailUsuario())
                 .orElseThrow(() -> new IllegalArgumentException("Usuário é obrigatório."));
@@ -107,6 +111,7 @@ public class AgendamentoService implements AgendamentoSubject {
         Agendamento novoAgendamento = AgendamentoMapper.of(agendamento, usuario, orcamento);
         novoAgendamento.setStatus(StatusAgendamento.PENDENTE);
         Agendamento salvo = repository.save(novoAgendamento);
+        notificacaoService.notificarNovoAgendamento(salvo);
 
         try {
             notifyObservers(salvo);
@@ -145,6 +150,7 @@ public class AgendamentoService implements AgendamentoSubject {
         }
 
         Agendamento salvo = repository.save(existente);
+        notificacaoService.sincronizarLembrete(salvo);
         return AgendamentoMapper.of(salvo);
     }
 
@@ -155,13 +161,16 @@ public class AgendamentoService implements AgendamentoSubject {
 
         existente.setStatus(status);
         Agendamento salvo = repository.save(existente);
+        notificacaoService.sincronizarLembrete(salvo);
         return AgendamentoMapper.of(salvo);
     }
 
+    @Transactional
     public void deleteAgendamentoById(Long id) {
         if (!repository.existsById(id)) {
             throw new IllegalArgumentException("Agendamento não encontrado.");
         }
+        notificacaoService.cancelarLembretes(id);
         repository.deleteById(id);
         if (repository.existsById(id)) {
             throw new IllegalArgumentException("Erro ao excluir agendamento.");
@@ -337,6 +346,7 @@ public class AgendamentoService implements AgendamentoSubject {
                 Boolean.TRUE.equals(input.pagamentoFeito())
                         ? input.formaPagamento().trim() : null);
         agendamento.setStatus(StatusAgendamento.CONCLUIDO);
+        notificacaoService.cancelarLembretes(id);
 
         repository.saveAndFlush(agendamento);
         return AgendamentoMapper.of(agendamento);

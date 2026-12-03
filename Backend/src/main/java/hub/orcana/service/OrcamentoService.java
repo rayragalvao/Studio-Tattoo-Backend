@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 import hub.orcana.observer.OrcamentoObserver;
 import hub.orcana.observer.OrcamentoSubject;
 import hub.orcana.service.PredicaoService;
@@ -36,6 +37,7 @@ public class OrcamentoService implements OrcamentoSubject {
     private final UsuarioRepository usuarioRepository;
     private final AgendamentoRepository agendamentoRepository;
     private final PredicaoService predicaoService;
+    private final NotificacaoService notificacaoService;
 
     public OrcamentoService(
             OrcamentoRepository repository,
@@ -43,7 +45,8 @@ public class OrcamentoService implements OrcamentoSubject {
             EmailService emailService,
             UsuarioRepository usuarioRepository,
             PredicaoService predicaoService,
-            AgendamentoRepository agendamentoRepository
+            AgendamentoRepository agendamentoRepository,
+            NotificacaoService notificacaoService
     ) {
         this.repository = repository;
         this.gerenciadorService = gerenciadorService;
@@ -52,6 +55,7 @@ public class OrcamentoService implements OrcamentoSubject {
         this.usuarioRepository = usuarioRepository;
         this.agendamentoRepository = agendamentoRepository;
         this.predicaoService = predicaoService;
+        this.notificacaoService = notificacaoService;
     }
 
     @Override
@@ -81,6 +85,7 @@ public class OrcamentoService implements OrcamentoSubject {
         return "ORC-" + uuid;
     }
 
+    @Transactional
     public Orcamento postOrcamento(CadastroOrcamentoInput dados) {
         List<String> urlImagens = new ArrayList<>();
 
@@ -126,6 +131,7 @@ public class OrcamentoService implements OrcamentoSubject {
         }
 
         Orcamento salvo = repository.save(orcamento);
+        notificacaoService.notificarNovoOrcamento(salvo);
 
         try {
             notifyObservers(salvo);

@@ -46,6 +46,9 @@ class OrcamentoServiceTest {
     @Mock
     private PredicaoService predicaoService;
 
+    @Mock
+    private NotificacaoService notificacaoService;
+
     @InjectMocks
     private OrcamentoService service;
 
