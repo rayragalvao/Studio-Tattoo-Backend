@@ -4,5 +4,5 @@ import hub.orcana.tables.StatusAgendamento;
 import jakarta.validation.constraints.NotNull;
 
 public record AtualizarStatusAgendamentoInput(
-        @NotNull StatusAgendamento status
+        @NotNull StatusAgendamento status) {}
 ) {}
